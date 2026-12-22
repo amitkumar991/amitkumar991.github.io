@@ -81,5 +81,94 @@ let timer;deck.addEventListener('scroll',()=>{clearTimeout(timer);timer=setTimeo
 addEventListener('resize',()=>{deck.scrollLeft=cur*deck.clientWidth;mark(cur)});
 addEventListener('load',()=>mark(cur));mark(0);
 </script>
+<style>
+#bot-open{position:fixed;right:18px;bottom:18px;z-index:5;border:2px solid var(--gold);background:var(--navy);color:#fff;border-radius:999px;padding:12px 20px;font:600 1rem "Source Sans 3",system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 20px rgba(10,29,55,.3)}
+#bot{position:fixed;right:18px;bottom:78px;z-index:5;width:360px;max-width:calc(100vw - 36px);height:460px;max-height:calc(100vh - 100px);display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 12px 40px rgba(10,29,55,.28)}
+#bot[hidden]{display:none}
+.bot-h{background:var(--navy);color:#fff;padding:10px 14px;border-bottom:3px solid var(--gold);font-weight:600}
+#bot-log{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.msg{padding:8px 12px;border-radius:10px;white-space:pre-line;max-width:90%;background:var(--bg);align-self:flex-start}
+.msg.me{background:var(--blue);color:#fff;align-self:flex-end}
+.bot-s{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px}
+.bot-s button{font:inherit;font-size:.85rem;border:1px solid var(--line);background:#fff;color:var(--blue);border-radius:999px;padding:3px 10px;cursor:pointer}
+#bot-f{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+#bot-q{flex:1;min-width:0;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px}
+#bot-f button{font:inherit;font-weight:600;background:var(--gold);border:0;border-radius:6px;padding:8px 14px;color:var(--navy);cursor:pointer}
+</style>
+<style>
+.bot-h{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bot-h button{width:32px;height:30px;margin-left:4px;font-size:1.1rem;line-height:1;color:#fff;background:none;border:1px solid #8fa8cc;border-radius:6px;cursor:pointer}
+#bot.max{width:min(720px,calc(100vw - 36px));height:calc(100vh - 100px);height:calc(100dvh - 100px)}
+#bot.min{height:auto}#bot.min>:not(.bot-h){display:none}
+</style>
+<button type="button" id="bot-open" aria-expanded="false" aria-controls="bot"><i class="fa-solid fa-comments" aria-hidden="true"></i>Ask about Amit</button>
+<div id="bot" role="dialog" aria-label="Profile assistant" hidden>
+<div class="bot-h"><span>Profile assistant</span><span><button type="button" id="bot-min" aria-label="Minimise chat" title="Minimise">&#8211;</button><button type="button" id="bot-max" aria-label="Maximise chat" title="Maximise">&#9723;</button></span></div>
+<div id="bot-log" aria-live="polite"></div>
+<div class="bot-s"><button type="button">SAP experience</button><button type="button">AI experience</button><button type="button">Certifications</button><button type="button">Industries</button><button type="button">Contact details</button></div>
+<form id="bot-f"><input id="bot-q" aria-label="Your question" placeholder="Ask about Amit's profile" autocomplete="off" maxlength="200"><button type="submit">Send</button></form>
+</div>
+<script>
+(()=>{
+const NO="I do not have an answer for your question, sorry for that, since it is not mentioned in this profile web page.";
+const all=q=>[...document.querySelectorAll(q)];
+const txt=e=>e.textContent.trim();
+const card=e=>[...e.children].map(c=>c.tagName==='UL'?[...c.children].map(txt).join('; '):txt(c)).join('. ').replace(/\.\./g,'.');
+const svc=i=>card(all('#services .card')[i]);
+const imp=i=>card(all('#impact .card')[i]);
+const job=i=>{const l=all('.time li')[i];return txt(l.querySelector('h3'))+': '+txt(l.querySelector('p'))+' ('+txt(l.querySelector('.when'))+')'};
+const jobs=()=>all('.time li').map((_,i)=>job(i)).join('\n');
+const chips=()=>all('#credentials .chips').map(u=>[...u.children].map(l=>[...l.children].map(txt).join(', ')));
+const certs=()=>chips()[0], edu=()=>chips()[1];
+const cert=i=>'Certification: '+certs()[i];
+const stat=i=>txt(all('.stats li b')[i])+' '+txt(all('.stats li span')[i]);
+// [keywords, answer, general]
+const K=[
+['sap joule erp',()=>svc(2)+'\n'+cert(0)],
+['ai artificial intelligence agentic agent roadmap automation',()=>svc(1)+'\n'+cert(2)],
+['portfolio rationalisation rationalization application app',()=>svc(0)+'\n'+stat(1)],
+['bid rfp presales proposal deal',()=>svc(3)+'\n'+stat(2)],
+['service offer help advisory consulting',()=>all('#services .card .n').map(txt).join('\n'),1],
+['impact achievement result outcome highlight saving',()=>[0,1,2,3].map(imp).join('\n\n'),1],
+['telecom uk',()=>imp(0)],['cement',()=>imp(1)],['cloud migration modernisation modernization legacy',()=>imp(2)],['recovery rescue rescued',()=>imp(3)],
+['accenture',()=>job(0)],['sopra steria',()=>job(1)+'\n'+job(3)],['tcs tata',()=>job(2)],['infosys',()=>job(4)],['moser baer',()=>job(5)],
+['career company companies employer job history worked role',jobs,1],
+['industry industries domain sector aviation bfsi banking finance insurance retail manufacturing pharma life science',()=>'Industries: '+all('.inds li').map(txt).join(', ')],
+['certification certificate certified credential course',()=>certs().join('\n')],
+['claude anthropic',()=>cert(1)],['vanderbilt',()=>cert(2)],['ardoq architect architecture',()=>cert(3)],['google',()=>cert(4)],['itil',()=>cert(5)],['scrum scrummaster',()=>cert(6)],['sigma',()=>cert(7)],['blockchain consensys',()=>cert(8)],
+['education degree qualification study studied college university mba btech pgdm imt mccombs data analytics',()=>edu().join('\n')],
+['year experience long total',()=>stat(0),1],
+['contact email phone number mobile linkedin reach connect hire',()=>'Email: amitkumar991@gmail.com\nPhone: +91 98114 33338\nLinkedIn: linkedin.com/in/amitrorkumar'],
+['who about profile summary introduction introduce yourself background',()=>txt(document.querySelector('.intro')),1]
+].map(([k,a,g])=>({k:k.split(' '),a,g}));
+const known=new Set(K.flatMap(x=>x.k));
+const skip=new Set('a an the is are was were be been do does did has have had you your yours he his him amit kumar kumars i me my we what which where when how many much of in on at to for with from and or any some tell give show list please can could would about hi hello hey there this that it them work working knowledge expertise skill detail details kind type as worked done'.split(' '));
+function answer(q){
+  const words=q.toLowerCase().replace(/b\.\s*tech/g,'btech').replace(/pre-sales/g,'presales').replace(/['’]s\b/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim().split(' ')
+    .map(w=>known.has(w)||skip.has(w)?w:known.has(w.replace(/s$/,''))?w.replace(/s$/,''):w);
+  if(words.some(w=>!known.has(w)&&!skip.has(w)))return NO;
+  let hit=K.filter(x=>x.k.some(k=>words.includes(k)));
+  if(!hit.length&&words.some(w=>w==='work'||w==='worked'||w==='working'))hit=K.filter(x=>x.a===jobs);
+  const specific=hit.filter(x=>!x.g);if(specific.length)hit=specific;
+  return hit.length?hit.slice(0,2).map(x=>x.a()).join('\n\n'):NO;
+}
+const $=i=>document.getElementById(i),box=$('bot'),log=$('bot-log'),open=$('bot-open');
+function say(t,me){const d=document.createElement('div');d.className='msg'+(me?' me':'');d.textContent=t;log.append(d);log.scrollTop=me?log.scrollHeight:d.offsetTop-log.offsetTop-8}
+function ask(q){if(!q.trim())return;say(q,true);say(answer(q))}
+open.onclick=()=>{box.hidden=!box.hidden;open.setAttribute('aria-expanded',!box.hidden);if(!box.hidden){if(!log.children.length)say("Hello. Ask me about Amit's profile. I answer only from what is on this web page.");$('bot-q').focus({preventScroll:true})}};
+box.addEventListener('keydown',e=>{if(e.key==='Escape'){open.click();open.focus()}});
+$('bot-f').onsubmit=e=>{e.preventDefault();ask($('bot-q').value);$('bot-q').value=''};
+box.querySelectorAll('.bot-s button').forEach(b=>b.onclick=()=>ask(b.textContent));
+window.profileAnswer=answer;
+const min=$('bot-min'),max=$('bot-max');
+function size(state){
+  box.classList.toggle('min',state==='min');box.classList.toggle('max',state==='max');
+  for(const [b,k,on,off,a,z] of [[min,'min','Restore','Minimise','&#9650;','&#8211;'],[max,'max','Restore','Maximise','&#10064;','&#9723;']]){
+    const is=state===k;b.title=is?on:off;b.setAttribute('aria-label',(is?on:off)+' chat');b.innerHTML=is?a:z}
+}
+min.onclick=()=>size(box.classList.contains('min')?'':'min');
+max.onclick=()=>size(box.classList.contains('max')?'':'max');
+})();
+</script>
 </body>
 </html>
