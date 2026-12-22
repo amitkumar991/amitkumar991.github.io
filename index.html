@@ -110,7 +110,7 @@ addEventListener('load',()=>mark(cur));mark(0);
 </div>
 <script>
 (()=>{
-const NO="I do not have an answer for your question, sorry for that, since it is not mentioned in this profile web page.";
+const NO="I do not have an answer for your question, sorry for that, since it is not mentioned in this profile web page. 🤔";
 const all=q=>[...document.querySelectorAll(q)];
 const txt=e=>e.textContent.trim();
 const card=e=>[...e.children].map(c=>c.tagName==='UL'?[...c.children].map(txt).join('; '):txt(c)).join('. ').replace(/\.\./g,'.');
@@ -142,16 +142,48 @@ const K=[
 ['who about profile summary introduction introduce yourself background',()=>txt(document.querySelector('.intro')),1]
 ].map(([k,a,g])=>({k:k.split(' '),a,g}));
 const known=new Set(K.flatMap(x=>x.k));
-const skip=new Set('a an the is are was were be been do does did has have had you your yours he his him amit kumar kumars i me my we what which where when how many much of in on at to for with from and or any some tell give show list please can could would about hi hello hey there this that it them work working knowledge expertise skill detail details kind type as worked done'.split(' '));
+// everyday words that do not change the subject of a question
+const skip=new Set(`a an the is isnt are was were be been being am do does did done doing has have had having you your yours u ur he his him she they their amit amits kumar kumars mr i im me my we us our
+what whats which who whos where when why how hows many much lot of in on at to for with from by about into over across as than then so if or and also but any anything some something all more most other else one
+tell give show share list explain describe say mention elaborate know knows known knowing need want like looking see get let lets please pls plz kindly thanks can could would will shall should may might
+this that these those it its there here them
+good great strong skilled skill proficient capable capability competent competence expert expertise specialist specialise specialize specialised specialized familiar fluent solid deep best better really very quite well
+hands handson knowledge exposure ability able area field kind type sort level detail info information more brief briefly overview main key top highlight
+work working worked handle handled handling led lead deliver delivered use used using
+enterprise really actually currently previously past before ever yet just only quick question ask asking`.split(/\s+/));
+const alias={exp:'experience',yrs:'year',yr:'year',certs:'certification',cert:'certification',certifications:'certification',qualifications:'qualification',companies:'company',industries:'industry',services:'service',studies:'study',employers:'employer',savings:'saving',clients:'industry',client:'industry',sectors:'sector',domains:'domain',cv:'profile',resume:'profile',organisation:'company',organization:'company',mail:'email',contacts:'contact',projects:'impact',project:'impact',achievements:'achievement',strength:'service',strengths:'service',experienced:'experience',certifed:'certified'};
+// true when two words differ by one typo
+function near(x,y){
+  if(Math.abs(x.length-y.length)>1)return false;
+  let i=0;while(i<x.length&&x[i]===y[i])i++;
+  const r=(m,n)=>x.slice(i+m)===y.slice(i+n);
+  return r(1,1)||r(1,0)||r(0,1)||(x[i]===y[i+1]&&x[i+1]===y[i]&&r(2,2));
+}
+function fix(w){
+  if(alias[w])w=alias[w];
+  if(known.has(w)||skip.has(w))return w;
+  const one=w.replace(/s$/,'');if(known.has(one)||skip.has(one))return one;
+  if(w.length>=5)return [...known].find(k=>k.length>=5&&near(w,k))||w;
+  return w;
+}
 function answer(q){
-  const words=q.toLowerCase().replace(/b\.\s*tech/g,'btech').replace(/pre-sales/g,'presales').replace(/['’]s\b/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim().split(' ')
-    .map(w=>known.has(w)||skip.has(w)?w:known.has(w.replace(/s$/,''))?w.replace(/s$/,''):w);
+  const clean=q.toLowerCase().replace(/b\.\s*tech/g,'btech').replace(/pre-sales/g,'presales').replace(/['’](s|re|ve|m)\b/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  if(/^(hi|hello|hey|good (morning|afternoon|evening))( there)?$/.test(clean))return "Hello. You can ask me about Amit's services, experience, industries, certifications or contact details.";
+  if(/^(thanks|thank you|ok thanks|okay thanks|great thanks)$/.test(clean))return "You're welcome. Ask me anything else about Amit's profile.";
+  const words=clean.split(' ').map(fix);
   if(words.some(w=>!known.has(w)&&!skip.has(w)))return NO;
   let hit=K.filter(x=>x.k.some(k=>words.includes(k)));
-  if(!hit.length&&words.some(w=>w==='work'||w==='worked'||w==='working'))hit=K.filter(x=>x.a===jobs);
+  if(!hit.length&&words.some(w=>/^work/.test(w)))hit=K.filter(x=>x.a===jobs);
+  if(!hit.length&&words.some(w=>/^(skill|skilled|expert|expertise|specialist|speciali[sz]e[d]?|capability|good|strong|area)$/.test(w)))hit=K.filter(x=>x.k.includes('service'));
   const specific=hit.filter(x=>!x.g);if(specific.length)hit=specific;
-  return hit.length?hit.slice(0,2).map(x=>x.a()).join('\n\n'):NO;
+  if(words.includes('why')&&words.includes('hire'))hit=K.filter(x=>x.k.includes('impact'));
+  if(words.includes('certification')||words.includes('certified')){
+    if(words.includes('cloud'))return 'Here is what the profile says:\n\n'+cert(4);
+    if(words.every(w=>skip.has(w)||w==='certification'||w==='certified'))hit=K.filter(x=>x.k.includes('certification'));
+  }
+  return hit.length?'Here is what the profile says:\n\n'+hit.slice(0,2).map(x=>x.a()).join('\n\n'):NO;
 }
+window.profileAnswer=answer;
 const $=i=>document.getElementById(i),box=$('bot'),log=$('bot-log'),open=$('bot-open');
 function say(t,me){const d=document.createElement('div');d.className='msg'+(me?' me':'');d.textContent=t;log.append(d);log.scrollTop=me?log.scrollHeight:d.offsetTop-log.offsetTop-8}
 function ask(q){if(!q.trim())return;say(q,true);say(answer(q))}
@@ -159,7 +191,6 @@ open.onclick=()=>{box.hidden=!box.hidden;open.setAttribute('aria-expanded',!box.
 box.addEventListener('keydown',e=>{if(e.key==='Escape'){open.click();open.focus()}});
 $('bot-f').onsubmit=e=>{e.preventDefault();ask($('bot-q').value);$('bot-q').value=''};
 box.querySelectorAll('.bot-s button').forEach(b=>b.onclick=()=>ask(b.textContent));
-window.profileAnswer=answer;
 const min=$('bot-min'),max=$('bot-max');
 function size(state){
   box.classList.toggle('min',state==='min');box.classList.toggle('max',state==='max');
